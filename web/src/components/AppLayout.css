@@ -1,0 +1,19 @@
+/* AppLayout 样式 */
+.app-layout {
+  min-height: 100vh;
+}
+
+.app-layout-sider {
+  background: #fff;
+  border-right: 1px solid #f0f0f0;
+}
+
+.app-layout-header {
+  background: #fff;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.app-layout-content {
+  background: #fafafa;
+  padding: 24px;
+}

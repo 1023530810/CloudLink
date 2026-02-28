@@ -1,0 +1,311 @@
+basePath: /
+definitions:
+  handles.createAccountReq:
+    properties:
+      credentials:
+        additionalProperties:
+          type: string
+        type: object
+      name:
+        type: string
+      provider_type:
+        type: string
+    required:
+    - credentials
+    - name
+    - provider_type
+    type: object
+  handles.createShareReq:
+    properties:
+      account_id:
+        type: integer
+      description:
+        type: string
+      disable_download:
+        type: boolean
+      disable_preview:
+        type: boolean
+      disable_save:
+        type: boolean
+      expire_days:
+        type: integer
+      file_ids:
+        items:
+          type: string
+        minItems: 1
+        type: array
+      password:
+        type: string
+    required:
+    - account_id
+    - file_ids
+    type: object
+  handles.startQRReq:
+    properties:
+      provider_type:
+        type: string
+    required:
+    - provider_type
+    type: object
+host: localhost:5247
+info:
+  contact:
+    name: API Support
+    url: https://github.com/OpenListTeam/CloudLink/issues
+  description: CloudLink 是一个轻量级的多云存储聚合服务，提供统一的 API 接口来管理和访问多个云存储服务。
+  license:
+    name: AGPL-3.0
+    url: https://www.gnu.org/licenses/agpl-3.0.html
+  termsOfService: https://github.com/OpenListTeam/CloudLink
+  title: CloudLink API
+  version: 0.1.0
+paths:
+  /api/v1/accounts:
+    post:
+      consumes:
+      - application/json
+      description: 添加一个新的网盘帐号，需要提供 provider 类型、名称和凭据
+      parameters:
+      - description: 帐号信息
+        in: body
+        name: account
+        required: true
+        schema:
+          $ref: '#/definitions/handles.createAccountReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 成功返回帐号信息
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: 请求参数错误
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: 服务器内部错误
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - ApiKeyAuth: []
+      summary: 添加网盘帐号
+      tags:
+      - 帐号管理
+  /api/v1/accounts/{id}:
+    get:
+      description: 根据 ID 获取单个帐号的详细信息（凭据已脱敏）
+      parameters:
+      - description: 帐号 ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 成功返回帐号信息
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: 无效的帐号 ID
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: 帐号不存在
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - ApiKeyAuth: []
+      summary: 查看单个帐号详情
+      tags:
+      - 帐号管理
+  /api/v1/accounts/qr/start:
+    post:
+      consumes:
+      - application/json
+      description: 发起扫码登录请求，返回二维码图片和会话 ID
+      parameters:
+      - description: 扫码登录请求
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handles.startQRReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 成功返回二维码和会话 ID
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: 请求参数错误
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: 服务器内部错误
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - ApiKeyAuth: []
+      summary: 发起扫码登录
+      tags:
+      - 扫码登录
+  /api/v1/accounts/qr/status/{session_id}:
+    get:
+      description: 通过 SSE 流实时推送扫码登录状态更新
+      parameters:
+      - description: 会话 ID
+        in: path
+        name: session_id
+        required: true
+        type: string
+      produces:
+      - text/event-stream
+      responses:
+        "200":
+          description: SSE 事件流
+          schema:
+            type: string
+        "404":
+          description: 会话不存在或已过期
+          schema:
+            type: string
+      security:
+      - ApiKeyAuth: []
+      summary: 轮询扫码状态
+      tags:
+      - 扫码登录
+  /api/v1/shares:
+    get:
+      description: 获取分享历史记录列表，支持分页和按 provider 类型、帐号 ID 筛选
+      parameters:
+      - default: 1
+        description: 页码
+        in: query
+        name: page
+        type: integer
+      - default: 20
+        description: 每页数量
+        in: query
+        name: page_size
+        type: integer
+      - description: Provider 类型
+        in: query
+        name: provider_type
+        type: string
+      - description: 帐号 ID
+        in: query
+        name: account_id
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 成功返回分享列表
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: 请求参数错误
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: 服务器内部错误
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - ApiKeyAuth: []
+      summary: 查看分享历史记录
+      tags:
+      - 分享管理
+    post:
+      consumes:
+      - application/json
+      description: 为指定帐号的文件创建分享链接
+      parameters:
+      - description: 分享信息
+        in: body
+        name: share
+        required: true
+        schema:
+          $ref: '#/definitions/handles.createShareReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 成功返回分享链接信息
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: 请求参数错误
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: 帐号不存在
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: 服务器内部错误
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - ApiKeyAuth: []
+      summary: 创建分享链接
+      tags:
+      - 分享管理
+  /api/v1/shares/{id}:
+    get:
+      description: 根据 ID 获取单条分享记录的详细信息
+      parameters:
+      - description: 分享 ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 成功返回分享详情
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: 无效的分享 ID
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: 分享记录不存在
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - ApiKeyAuth: []
+      summary: 获取单条分享详情
+      tags:
+      - 分享管理
+securityDefinitions:
+  ApiKeyAuth:
+    in: header
+    name: X-API-Token
+    type: apiKey
+swagger: "2.0"
